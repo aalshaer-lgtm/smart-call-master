@@ -9,6 +9,8 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import android.provider.ContactsContract
 import android.telephony.TelephonyManager
 import androidx.core.app.NotificationCompat
@@ -20,13 +22,22 @@ class CallListenerService : Service() {
         const val NOTIFICATION_ID = 1001
     }
 
-    private var callReceiver: BroadcastReceiver? = null
+    private var phoneStateReceiver: BroadcastReceiver? = null
+    private var outgoingCallReceiver: BroadcastReceiver? = null
+    private val handler = Handler(Looper.getMainLooper())
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
         startForeground(NOTIFICATION_ID, buildNotification())
-        registerCallReceiver()
+        registerPhoneStateReceiver()
+        registerOutgoingCallReceiver()
+
+        // Keep-alive: warm up the TTS engine by sending a warmup event
+        handler.postDelayed({
+            val data = hashMapOf<String, Any?>("type" to "warmup")
+            MainActivity.eventSink?.success(data)
+        }, 1000)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -37,7 +48,10 @@ class CallListenerService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
-        callReceiver?.let {
+        phoneStateReceiver?.let {
+            try { unregisterReceiver(it) } catch (_: Exception) {}
+        }
+        outgoingCallReceiver?.let {
             try { unregisterReceiver(it) } catch (_: Exception) {}
         }
     }
@@ -46,10 +60,10 @@ class CallListenerService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Call Listener Service",
+                "Call Announcer Service",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Listening for incoming calls"
+                description = "Listening for incoming and outgoing calls"
                 setShowBadge(false)
             }
             val nm = getSystemService(NotificationManager::class.java)
@@ -66,17 +80,21 @@ class CallListenerService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Smart Call Master")
-            .setContentText("Listening for incoming calls...")
+            .setContentText("Listening for incoming & outgoing calls...")
             .setSmallIcon(android.R.drawable.ic_menu_call)
             .setOngoing(true)
             .setContentIntent(pendingIntent)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .build()
     }
 
-    private fun registerCallReceiver() {
-        callReceiver = object : BroadcastReceiver() {
+    // ── Incoming Call Receiver ──────────────────────────────────────────
+
+    private fun registerPhoneStateReceiver() {
+        phoneStateReceiver = object : BroadcastReceiver() {
             private var lastState = TelephonyManager.CALL_STATE_IDLE
+            private var isOutgoing = false
 
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
@@ -88,19 +106,23 @@ class CallListenerService : Service() {
                     TelephonyManager.EXTRA_STATE_RINGING -> {
                         if (lastState == TelephonyManager.CALL_STATE_IDLE && number != null) {
                             lastState = TelephonyManager.CALL_STATE_RINGING
+                            isOutgoing = false
                             handleIncomingCall(number)
                         }
                     }
-                    TelephonyManager.EXTRA_STATE_IDLE -> {
+                    TelephonyManager.EXTRA_STATE_OFFHOOK -> {
+                        // If we were ringing → answered. If idle → outgoing (handled separately).
                         if (lastState == TelephonyManager.CALL_STATE_RINGING) {
-                            lastState = TelephonyManager.CALL_STATE_IDLE
+                            // Incoming call answered — dismiss overlay
+                            handleCallEnded()
+                        }
+                        lastState = TelephonyManager.CALL_STATE_OFFHOOK
+                    }
+                    TelephonyManager.EXTRA_STATE_IDLE -> {
+                        if (lastState != TelephonyManager.CALL_STATE_IDLE) {
                             handleCallEnded()
                         }
                         lastState = TelephonyManager.CALL_STATE_IDLE
-                    }
-                    TelephonyManager.EXTRA_STATE_OFFHOOK -> {
-                        lastState = TelephonyManager.CALL_STATE_OFFHOOK
-                        handleCallEnded()
                     }
                 }
             }
@@ -108,11 +130,35 @@ class CallListenerService : Service() {
 
         val filter = IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(callReceiver, filter, RECEIVER_NOT_EXPORTED)
+            registerReceiver(phoneStateReceiver, filter, RECEIVER_NOT_EXPORTED)
         } else {
-            registerReceiver(callReceiver, filter)
+            registerReceiver(phoneStateReceiver, filter)
         }
     }
+
+    // ── Outgoing Call Receiver ──────────────────────────────────────────
+
+    private fun registerOutgoingCallReceiver() {
+        outgoingCallReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                @Suppress("DEPRECATION")
+                if (intent?.action != Intent.ACTION_NEW_OUTGOING_CALL) return
+
+                val number = intent.getStringExtra(Intent.EXTRA_PHONE_NUMBER) ?: return
+                handleOutgoingCall(number)
+            }
+        }
+
+        @Suppress("DEPRECATION")
+        val filter = IntentFilter(Intent.ACTION_NEW_OUTGOING_CALL)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(outgoingCallReceiver, filter, RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(outgoingCallReceiver, filter)
+        }
+    }
+
+    // ── Event handlers ─────────────────────────────────────────────────
 
     private fun handleIncomingCall(number: String) {
         val contactInfo = lookupContact(number)
@@ -122,15 +168,26 @@ class CallListenerService : Service() {
             "name" to contactInfo?.first,
             "photoUri" to contactInfo?.second
         )
+        handler.post { MainActivity.eventSink?.success(data) }
+    }
 
-        // Send to Flutter via EventChannel
-        MainActivity.eventSink?.success(data)
+    private fun handleOutgoingCall(number: String) {
+        val contactInfo = lookupContact(number)
+        val data = hashMapOf<String, Any?>(
+            "type" to "outgoing",
+            "number" to number,
+            "name" to contactInfo?.first,
+            "photoUri" to contactInfo?.second
+        )
+        handler.post { MainActivity.eventSink?.success(data) }
     }
 
     private fun handleCallEnded() {
         val data = hashMapOf<String, Any?>("type" to "ended")
-        MainActivity.eventSink?.success(data)
+        handler.post { MainActivity.eventSink?.success(data) }
     }
+
+    // ── Contact lookup ─────────────────────────────────────────────────
 
     private fun lookupContact(phoneNumber: String): Pair<String, String?>? {
         try {

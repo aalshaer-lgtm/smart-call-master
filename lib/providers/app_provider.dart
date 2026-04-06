@@ -4,6 +4,8 @@ import '../services/translations.dart';
 import '../services/call_service.dart';
 import '../services/tts_service.dart';
 
+enum CallType { incoming, outgoing }
+
 class AppProvider extends ChangeNotifier {
   String _language = 'en';
   bool _serviceEnabled = false;
@@ -14,11 +16,12 @@ class AppProvider extends ChangeNotifier {
   String _imageMode = 'circle';
   double _circleSize = 130.0;
 
-  // Incoming call state
+  // Call overlay state
   bool _showCallOverlay = false;
   String? _callerName;
   String _callerNumber = '';
   String? _callerPhotoUri;
+  CallType _callType = CallType.incoming;
 
   String get language => _language;
   bool get serviceEnabled => _serviceEnabled;
@@ -32,6 +35,7 @@ class AppProvider extends ChangeNotifier {
   String? get callerName => _callerName;
   String get callerNumber => _callerNumber;
   String? get callerPhotoUri => _callerPhotoUri;
+  CallType get callType => _callType;
 
   String t(String key) {
     return translations[_language]?[key] ?? translations['en']?[key] ?? key;
@@ -50,9 +54,11 @@ class AppProvider extends ChangeNotifier {
 
     await TtsService().init();
 
-    // Set up native call listener
+    // Set up native call listeners for both directions
     CallService.onIncomingCall = _handleIncomingCall;
+    CallService.onOutgoingCall = _handleOutgoingCall;
     CallService.onCallEnded = _handleCallEnded;
+    CallService.onWarmup = _handleWarmup;
     await CallService.init();
 
     if (_serviceEnabled && _permissionsGranted) {
@@ -62,15 +68,38 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _handleWarmup() {
+    // Warm up TTS engine so it's ready instantly
+    TtsService().warmUp();
+  }
+
   void _handleIncomingCall(String number, String? name, String? photoUri) {
     _callerNumber = number;
     _callerName = name;
     _callerPhotoUri = photoUri;
+    _callType = CallType.incoming;
     _showCallOverlay = true;
     notifyListeners();
 
-    // Announce the call via TTS
-    TtsService().announceCall(callerName: name, callerNumber: number);
+    TtsService().announceIncomingCall(callerName: name, callerNumber: number);
+  }
+
+  void _handleOutgoingCall(String number, String? name, String? photoUri) {
+    _callerNumber = number;
+    _callerName = name;
+    _callerPhotoUri = photoUri;
+    _callType = CallType.outgoing;
+    _showCallOverlay = true;
+    notifyListeners();
+
+    TtsService().announceOutgoingCall(callerName: name, callerNumber: number);
+
+    // Auto-dismiss outgoing overlay after 6 seconds (dialing starts quickly)
+    Future.delayed(const Duration(seconds: 6), () {
+      if (_showCallOverlay && _callType == CallType.outgoing) {
+        dismissCallOverlay();
+      }
+    });
   }
 
   void _handleCallEnded() {
@@ -86,15 +115,19 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Simulate a call for testing
+  /// Simulate a call for testing (supports both directions)
   void simulateCall({
     required String name,
     required String number,
     String? photoUri,
+    CallType type = CallType.incoming,
   }) {
-    _handleIncomingCall(number, name, photoUri);
+    if (type == CallType.incoming) {
+      _handleIncomingCall(number, name, photoUri);
+    } else {
+      _handleOutgoingCall(number, name, photoUri);
+    }
 
-    // Auto-dismiss after 8 seconds
     Future.delayed(const Duration(seconds: 8), () {
       if (_showCallOverlay) dismissCallOverlay();
     });

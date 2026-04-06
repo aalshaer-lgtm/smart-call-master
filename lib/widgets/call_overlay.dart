@@ -47,6 +47,11 @@ class _CallOverlayState extends State<CallOverlay>
     final fontSize = provider.fontSize;
     final imageMode = provider.imageMode;
     final circleSize = provider.circleSize;
+    final isOutgoing = provider.callType == CallType.outgoing;
+
+    // Color scheme based on direction
+    final accentColor = isOutgoing ? Colors.blue : Colors.green;
+    final directionIcon = isOutgoing ? Icons.call_made : Icons.call_received;
 
     return AnimatedBuilder(
       animation: _controller,
@@ -60,17 +65,21 @@ class _CallOverlayState extends State<CallOverlay>
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
+                    // Direction badge
+                    _buildDirectionBadge(provider, isOutgoing, accentColor, directionIcon),
+                    const SizedBox(height: 16),
+
                     // Pulsing phone icon
-                    _buildPhoneIcon(),
+                    _buildPhoneIcon(accentColor, isOutgoing),
                     const SizedBox(height: 24),
 
                     // Caller photo
                     if (imageMode == 'circle')
-                      _buildCirclePhoto(photoUri, circleSize),
+                      _buildCirclePhoto(photoUri, circleSize, accentColor),
 
                     const SizedBox(height: 20),
 
-                    // Caller name — large bold font
+                    // Caller name — large bold font (50sp+)
                     ScaleTransition(
                       scale: _scaleAnimation,
                       child: Padding(
@@ -102,7 +111,7 @@ class _CallOverlayState extends State<CallOverlay>
                     const SizedBox(height: 24),
 
                     // Announcing indicator
-                    _buildAnnouncingIndicator(provider),
+                    _buildAnnouncingIndicator(provider, isOutgoing, accentColor),
 
                     const SizedBox(height: 32),
 
@@ -114,7 +123,7 @@ class _CallOverlayState extends State<CallOverlay>
                     Text(
                       provider.t('announcing'),
                       style: TextStyle(
-                        color: Colors.green.shade400,
+                        color: accentColor.shade400,
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
@@ -129,7 +138,40 @@ class _CallOverlayState extends State<CallOverlay>
     );
   }
 
-  Widget _buildPhoneIcon() {
+  Widget _buildDirectionBadge(
+    AppProvider provider,
+    bool isOutgoing,
+    MaterialColor accentColor,
+    IconData icon,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: accentColor.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: accentColor.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: accentColor.shade300, size: 16),
+          const SizedBox(width: 6),
+          Text(
+            isOutgoing
+                ? provider.t('outgoingCall')
+                : provider.t('incomingCall'),
+            style: TextStyle(
+              color: accentColor.shade300,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPhoneIcon(MaterialColor accentColor, bool isOutgoing) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: -0.1, end: 0.1),
       duration: const Duration(milliseconds: 600),
@@ -140,24 +182,28 @@ class _CallOverlayState extends State<CallOverlay>
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: Colors.green.shade500,
+              color: accentColor.shade500,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.green.withValues(alpha: 0.5),
+                  color: accentColor.withValues(alpha: 0.5),
                   blurRadius: 20,
                   spreadRadius: 4,
                 ),
               ],
             ),
-            child: const Icon(Icons.phone, color: Colors.white, size: 28),
+            child: Icon(
+              isOutgoing ? Icons.call_made : Icons.phone,
+              color: Colors.white,
+              size: 28,
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _buildCirclePhoto(String? photoUri, double size) {
+  Widget _buildCirclePhoto(String? photoUri, double size, MaterialColor accentColor) {
     return Container(
       width: size,
       height: size,
@@ -166,7 +212,7 @@ class _CallOverlayState extends State<CallOverlay>
         border: Border.all(color: Colors.white, width: 4),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.withValues(alpha: 0.4),
+            color: accentColor.withValues(alpha: 0.4),
             blurRadius: 30,
             spreadRadius: 8,
           ),
@@ -192,7 +238,15 @@ class _CallOverlayState extends State<CallOverlay>
     );
   }
 
-  Widget _buildAnnouncingIndicator(AppProvider provider) {
+  Widget _buildAnnouncingIndicator(
+    AppProvider provider,
+    bool isOutgoing,
+    MaterialColor accentColor,
+  ) {
+    final prefix = isOutgoing
+        ? provider.t('callingContact')
+        : provider.t('incomingCallFrom');
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 32),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -205,11 +259,11 @@ class _CallOverlayState extends State<CallOverlay>
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.volume_up, color: Colors.green.shade400, size: 22),
+          Icon(Icons.volume_up, color: accentColor.shade400, size: 22),
           const SizedBox(width: 10),
           Flexible(
             child: Text(
-              '${provider.t('incomingCallFrom')} ${provider.callerName ?? provider.callerNumber}',
+              '$prefix ${provider.callerName ?? provider.callerNumber}',
               style: const TextStyle(color: Colors.white, fontSize: 14),
               textAlign: TextAlign.center,
             ),

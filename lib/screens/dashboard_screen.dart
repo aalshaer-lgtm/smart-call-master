@@ -381,19 +381,53 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
           ),
-          ElevatedButton.icon(
-            onPressed: () {
-              provider.simulateCall(
-                name: contact['name']!,
-                number: contact['number']!,
-                photoUri: contact['photo'],
-              );
-            },
-            icon: const Icon(Icons.phone, size: 16),
-            label: Text(provider.t('call'), style: const TextStyle(fontSize: 12)),
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Incoming test
+              SizedBox(
+                height: 34,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    provider.simulateCall(
+                      name: contact['name']!,
+                      number: contact['number']!,
+                      photoUri: contact['photo'],
+                      type: CallType.incoming,
+                    );
+                  },
+                  icon: const Icon(Icons.call_received, size: 14),
+                  label: Text(provider.t('call'), style: const TextStyle(fontSize: 11)),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    backgroundColor: Colors.green.shade600,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              // Outgoing test
+              SizedBox(
+                height: 34,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    provider.simulateCall(
+                      name: contact['name']!,
+                      number: contact['number']!,
+                      photoUri: contact['photo'],
+                      type: CallType.outgoing,
+                    );
+                  },
+                  icon: const Icon(Icons.call_made, size: 14),
+                  label: Text(provider.t('testOutgoing'), style: const TextStyle(fontSize: 11)),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    backgroundColor: Colors.blue.shade600,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

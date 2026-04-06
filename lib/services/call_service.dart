@@ -6,22 +6,44 @@ class CallService {
   static const _channel = MethodChannel('com.smartcallmaster.app/calls');
   static const _eventChannel = EventChannel('com.smartcallmaster.app/call_events');
 
+  /// Called when an incoming call is detected
   static Function(String number, String? name, String? photoUri)? onIncomingCall;
+
+  /// Called when an outgoing call is detected
+  static Function(String number, String? name, String? photoUri)? onOutgoingCall;
+
+  /// Called when any call ends
   static Function()? onCallEnded;
+
+  /// Called when the TTS engine should be warmed up
+  static Function()? onWarmup;
 
   static Future<void> init() async {
     _eventChannel.receiveBroadcastStream().listen((event) {
       final data = Map<String, dynamic>.from(event as Map);
       final type = data['type'] as String;
 
-      if (type == 'incoming') {
-        onIncomingCall?.call(
-          data['number'] as String? ?? 'Unknown',
-          data['name'] as String?,
-          data['photoUri'] as String?,
-        );
-      } else if (type == 'ended') {
-        onCallEnded?.call();
+      switch (type) {
+        case 'incoming':
+          onIncomingCall?.call(
+            data['number'] as String? ?? 'Unknown',
+            data['name'] as String?,
+            data['photoUri'] as String?,
+          );
+          break;
+        case 'outgoing':
+          onOutgoingCall?.call(
+            data['number'] as String? ?? 'Unknown',
+            data['name'] as String?,
+            data['photoUri'] as String?,
+          );
+          break;
+        case 'ended':
+          onCallEnded?.call();
+          break;
+        case 'warmup':
+          onWarmup?.call();
+          break;
       }
     });
   }
@@ -29,9 +51,7 @@ class CallService {
   static Future<void> startService() async {
     try {
       await _channel.invokeMethod('startCallService');
-    } on PlatformException catch (_) {
-      // Service may not be available on all platforms
-    }
+    } on PlatformException catch (_) {}
   }
 
   static Future<void> stopService() async {
