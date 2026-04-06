@@ -26,35 +26,59 @@ export default function IncomingCallOverlay({
   const [circleSize, setCircleSize] = useState(130);
 
   useEffect(() => {
-    // Load font size setting
+    // Load display settings
     const savedFontSize = localStorage.getItem("smartcall_fontSize");
     const savedImageMode = localStorage.getItem("smartcall_imageMode");
     const savedCircleSize = localStorage.getItem("smartcall_circleSize");
-    
+
     if (savedFontSize) setFontSize(parseInt(savedFontSize));
     if (savedImageMode) setImageMode(savedImageMode as "circle" | "fullscreen");
     if (savedCircleSize) setCircleSize(parseInt(savedCircleSize));
 
-    // Simulate TTS announcement
+    // Build announcement text
     const isArabic = /[\u0600-\u06FF]/.test(callerName);
     const isNumberOnly = /^\+?[\d\s-]+$/.test(callerName);
 
     let announcementText = "";
     if (isNumberOnly) {
-      // Announce number digit by digit
       const digits = callerName.replace(/\D/g, "").split("");
       announcementText = `${t("incomingCallFromNumber")} ${digits.join(", ")}`;
-    } else if (isArabic) {
-      announcementText = `${t("incomingCallFrom")} ${callerName}`;
     } else {
       announcementText = `${t("incomingCallFrom")} ${callerName}`;
     }
 
     setAnnouncement(announcementText);
 
-    // Auto dismiss after 5 seconds
-    const timer = setTimeout(onDismiss, 5000);
-    return () => clearTimeout(timer);
+    // Speak announcement using Web Speech API
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+
+      const savedPitch = localStorage.getItem("smartcall_pitch");
+      const savedRate = localStorage.getItem("smartcall_rate");
+
+      const utterance = new SpeechSynthesisUtterance(announcementText);
+      utterance.pitch = savedPitch ? parseFloat(savedPitch) : 1.0;
+      utterance.rate = savedRate ? parseFloat(savedRate) : 1.0;
+      utterance.volume = 1;
+      utterance.lang = isArabic ? "ar-SA" : "en-US";
+
+      // Try to find a matching voice
+      const voices = window.speechSynthesis.getVoices();
+      const targetLang = isArabic ? "ar" : "en";
+      const matchingVoice = voices.find((v) => v.lang.startsWith(targetLang));
+      if (matchingVoice) utterance.voice = matchingVoice;
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Auto dismiss after 8 seconds (longer to allow speech to finish)
+    const timer = setTimeout(onDismiss, 8000);
+    return () => {
+      clearTimeout(timer);
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
   }, [callerName, onDismiss]);
 
   const isRTL = language === "ar" || /[\u0600-\u06FF]/.test(callerName);

@@ -180,7 +180,26 @@ export default function Settings() {
 
             {/* Test Button */}
             <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
-              <Button className="w-full gap-2 h-9 text-xs">
+              <Button
+                className="w-full gap-2 h-9 text-xs"
+                onClick={() => {
+                  if ("speechSynthesis" in window) {
+                    window.speechSynthesis.cancel();
+                    const sampleText = language === "ar"
+                      ? "مكالمة واردة من أحمد حسن"
+                      : "Incoming call from Ahmed Hassan";
+                    const utterance = new SpeechSynthesisUtterance(sampleText);
+                    utterance.pitch = voicePitch[0];
+                    utterance.rate = speechRate[0];
+                    utterance.volume = 1;
+                    utterance.lang = language === "ar" ? "ar-SA" : "en-US";
+                    const voices = window.speechSynthesis.getVoices();
+                    const matchingVoice = voices.find((v) => v.lang.startsWith(language));
+                    if (matchingVoice) utterance.voice = matchingVoice;
+                    window.speechSynthesis.speak(utterance);
+                  }
+                }}
+              >
                 <Volume2 className="w-4 h-4" />
                 {t("testVoiceSettings")}
               </Button>

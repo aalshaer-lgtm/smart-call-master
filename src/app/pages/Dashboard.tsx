@@ -45,7 +45,7 @@ export default function Dashboard() {
     setTimeout(() => {
       setShowCallOverlay(false);
       setCurrentCaller(null);
-    }, 5000);
+    }, 8000);
   };
 
   const mockContacts = [
