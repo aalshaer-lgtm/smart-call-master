@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "figma-console-mcp: wrangler dev (Cloudflare Worker)",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--prefix", "figma-console-mcp"],
+      "port": 8787
+    },
+    {
+      "name": "figma-console-mcp: local MCP (tsx + WebSocket bridge)",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:local", "--prefix", "figma-console-mcp"],
+      "port": 9223
+    }
+  ]
+}

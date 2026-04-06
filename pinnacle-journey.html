@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pinnacle Journey — Another World</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
+
+  <style>
+    /* ─── TOKENS ──────────────────────────────────────────── */
+    :root {
+      --bg:      #06060E;
+      --bg2:     #0B0B18;
+      --bg3:     #101022;
+      --gold:    #C4973F;
+      --gold-l:  #DEB96A;
+      --gold-xl: #F3DFAF;
+      --text:    #EDE8DC;
+      --text2:   #8C857C;
+      --text3:   #3A3530;
+
+      --c0: #4A7CF7;
+      --c1: #8B5CF6;
+      --c2: #C4973F;
+      --c3: #A855F7;
+      --c4: #F97316;
+      --c5: #06B6D4;
+      --c6: #F59E0B;
+      --c7: #C4973F;
+
+      --ease:     cubic-bezier(0.25, 0.1, 0.25, 1);
+      --ease-out: cubic-bezier(0, 0, 0.2, 1);
+      --spring:   cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* ─── RESET ───────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html  { scroll-behavior: smooth; font-size: 16px; }
+    body  {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Poppins', sans-serif;
+      font-weight: 400;
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+    img   { display: block; max-width: 100%; }
+    ul    { list-style: none; }
+    a     { text-decoration: none; color: inherit; }
+
+    /* ─── PROGRESS BAR ────────────────────────────────────── */
+    #progress-bar {
+      position: fixed; top: 0; left: 0;
+      height: 2px; width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--gold-l));
+      z-index: 1000;
+      transition: width .1s linear;
+    }
+
+    /* ─── SIDE NAV ────────────────────────────────────────── */
+    #side-nav {
+      position: fixed; right: 20px; top: 50%;
+      transform: translateY(-50%);
+      z-index: 900;
+      display: flex; flex-direction: column;
+      gap: 10px; align-items: center;
+    }
+    #side-nav .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--text3);
+      cursor: pointer;
+      transition: background .3s var(--ease), transform .3s var(--spring);
+      position: relative;
+    }
+    #side-nav .dot:hover, #side-nav .dot.active {
+      background: var(--gold); transform: scale(1.6);
+    }
+    #side-nav .dot .dot-label {
+      position: absolute; right: 16px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 10px; font-weight: 500;
+      letter-spacing: .05em; color: var(--text2);
+      white-space: nowrap; opacity: 0;
+      pointer-events: none; transition: opacity .2s;
+    }
+    #side-nav .dot:hover .dot-label { opacity: 1; }
+
+    /* ─── TOP NAV ─────────────────────────────────────────── */
+    #top-nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: 56px; display: flex;
+      align-items: center; justify-content: space-between;
+      padding: 0 48px; z-index: 800;
+      transition: background .4s, backdrop-filter .4s;
+    }
+    #top-nav.scrolled {
+      background: rgba(6,6,14,.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(196,151,63,.1);
+    }
+    .nav-logo {
+      font-size: 13px; font-weight: 600;
+      letter-spacing: .18em; text-transform: uppercase;
+      color: var(--gold-l);
+    }
+    .nav-links { display: flex; gap: 32px; }
+    .nav-links a {
+      font-size: 11px; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--text2);
+      transition: color .25s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-date { font-size: 11px; letter-spacing: .08em; color: var(--text3); }
+
+    /* ─── REVEAL ──────────────────────────────────────────── */
+    .reveal {
+      opacity: 0; transform: translateY(36px);
+      transition: opacity .8s var(--ease-out), transform .8s var(--ease-out);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-left  { opacity: 0; transform: translateX(-36px); transition: opacity .8s var(--ease-out), transform .8s var(--ease-out); }
+    .reveal-right { opacity: 0; transform: translateX(36px);  transition: opacity .8s var(--ease-out), transform .8s var(--ease-out); }
+    .reveal-left.visible, .reveal-right.visible { opacity: 1; transform: translate(0); }
+    .reveal-scale { opacity: 0; transform: scale(.96); transition: opacity .9s var(--ease-out), transform .9s var(--ease-out); }
+    .reveal-scale.visible { opacity: 1; transform: scale(1); }
+    .d1 { transition-delay: .1s; } .d2 { transition-delay: .2s; }
+    .d3 { transition-delay: .3s; } .d4 { transition-delay: .4s; }
+    .d5 { transition-delay: .5s; } .d6 { transition-delay: .6s; }
+
+    /* ─── SECTION HELPERS ─────────────────────────────────── */
+    .section-label {
+      font-size: 10px; font-weight: 500;
+      letter-spacing: .28em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 18px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .section-label::after {
+      content: ''; display: block;
+      width: 36px; height: 1px;
+      background: var(--gold); opacity: .4;
+    }
+    .section-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--text3), transparent);
+      margin: 0 8vw;
+    }
+
+    /* ─── ① HERO ──────────────────────────────────────────── */
+    #hero {
+      height: 100vh; min-height: 680px;
+      position: relative; overflow: hidden;
+      display: flex; flex-direction: column;
+      justify-content: center; padding: 0 10vw;
+    }
+    .hero-bg {
+      position: absolute; inset: 0;
+      background-image: url('https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/8267a545-0af5-48dc-8a04-fb59fee63cfa');
+      background-size: cover; background-position: center;
+      filter: brightness(.35) saturate(.8);
+      transform: scale(1.04);
+      animation: heroZoom 18s ease-in-out infinite alternate;
+    }
+    @keyframes heroZoom {
+      from { transform: scale(1.04); }
+      to   { transform: scale(1.12); }
+    }
+    .hero-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(120deg,
+        rgba(6,6,14,.92) 0%,
+        rgba(6,6,14,.65) 55%,
+        rgba(6,6,14,.3) 100%);
+    }
+    .hero-orb {
+      position: absolute; border-radius: 50%;
+      filter: blur(100px); opacity: .12; pointer-events: none;
+    }
+    .hero-orb-1 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, #C4973F, transparent 70%);
+      top: -80px; right: -60px;
+      animation: drift1 14s ease-in-out infinite alternate;
+    }
+    .hero-orb-2 {
+      width: 350px; height: 350px;
+      background: radial-gradient(circle, #4A7CF7, transparent 70%);
+      bottom: 60px; left: 8%;
+      animation: drift2 18s ease-in-out infinite alternate;
+    }
+    @keyframes drift1 { from { transform: translate(0,0) scale(1); } to { transform: translate(40px,-40px) scale(1.1); } }
+    @keyframes drift2 { from { transform: translate(0,0) scale(1); } to { transform: translate(-25px,25px) scale(1.05); } }
+
+    .stars { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .star {
+      position: absolute; width: 2px; height: 2px;
+      background: white; border-radius: 50%; opacity: 0;
+      animation: twinkle var(--dur, 4s) var(--delay, 0s) infinite;
+    }
+    @keyframes twinkle {
+      0%,100% { opacity: 0; } 50% { opacity: var(--op, .5); }
+    }
+
+    .hero-content { position: relative; z-index: 2; }
+    .hero-eyebrow {
+      font-size: 11px; font-weight: 500; letter-spacing: .28em;
+      text-transform: uppercase; color: var(--gold);
+      margin-bottom: 28px;
+      animation: fadeUp 1s var(--ease-out) .2s both;
+    }
+    .hero-title {
+      font-size: clamp(56px, 8.5vw, 112px);
+      font-weight: 700; line-height: 1;
+      letter-spacing: -.02em; margin-bottom: 12px;
+      animation: fadeUp 1s var(--ease-out) .4s both;
+    }
+    .hero-title span { color: var(--gold-l); }
+    .hero-sub {
+      font-size: clamp(20px, 2.5vw, 32px);
+      font-weight: 300; color: var(--text2);
+      margin-bottom: 48px; letter-spacing: .02em;
+      animation: fadeUp 1s var(--ease-out) .6s both;
+    }
+    .hero-pills {
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      animation: fadeUp 1s var(--ease-out) .8s both;
+    }
+    .hero-pill {
+      font-size: 11px; font-weight: 500; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--text2);
+      padding: 8px 20px;
+      border: 1px solid rgba(255,255,255,.12); border-radius: 2px;
+    }
+    .hero-scroll {
+      display: flex; align-items: center; gap: 12px;
+      font-size: 11px; font-weight: 400;
+      letter-spacing: .12em; text-transform: uppercase; color: var(--text3);
+      margin-left: 8px;
+    }
+    .hero-scroll-line {
+      width: 40px; height: 1px; background: var(--text3);
+      animation: grow 2s var(--ease-out) 1.4s both;
+    }
+    @keyframes grow   { from { width: 0; } to { width: 40px; } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+
+    .hero-ghost {
+      position: absolute; bottom: 24px; right: 8vw;
+      font-size: clamp(96px, 14vw, 160px); font-weight: 700;
+      color: rgba(255,255,255,.025); line-height: 1;
+      pointer-events: none; user-select: none; letter-spacing: -.04em;
+      z-index: 1;
+    }
+
+    /* slide preview strip at bottom of hero */
+    .hero-slide-strip {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg,
+        var(--c0), var(--c1), var(--c2), var(--c3),
+        var(--c4), var(--c5), var(--c6), var(--c7));
+    }
+
+    /* ─── ② VISION ────────────────────────────────────────── */
+    #vision {
+      padding: 100px 8vw;
+      background: var(--bg2);
+    }
+    .vision-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 64px; align-items: center;
+    }
+    .vision-text {}
+    .vision-text h2 {
+      font-size: clamp(32px, 3.8vw, 52px);
+      font-weight: 600; line-height: 1.15;
+      margin-bottom: 28px;
+    }
+    .vision-text h2 span { color: var(--gold-l); }
+    .vision-text p {
+      font-size: 15px; font-weight: 300;
+      color: var(--text2); line-height: 1.8;
+      margin-bottom: 18px;
+    }
+    .vision-text p:first-of-type {
+      font-size: 17px; color: var(--text); font-weight: 400;
+    }
+    .vision-num {
+      font-size: 140px; font-weight: 700;
+      color: rgba(196,151,63,.06); line-height: 1;
+      position: absolute; top: -16px; left: -12px;
+      pointer-events: none; user-select: none;
+    }
+    .vision-text { position: relative; }
+
+    .vision-image {
+      position: relative; border-radius: 4px; overflow: hidden;
+      aspect-ratio: 16/9;
+      box-shadow: 0 32px 80px rgba(0,0,0,.6);
+    }
+    .vision-image img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform .6s var(--ease);
+    }
+    .vision-image:hover img { transform: scale(1.03); }
+    .vision-image::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg,
+        rgba(196,151,63,.12) 0%,
+        transparent 60%);
+      pointer-events: none;
+    }
+    .vision-image-label {
+      position: absolute; bottom: 12px; left: 16px;
+      font-size: 10px; font-weight: 500; letter-spacing: .15em;
+      text-transform: uppercase; color: var(--gold-l);
+      opacity: .8;
+    }
+
+    /* ─── ③ PERSONAS ──────────────────────────────────────── */
+    #personas { padding: 100px 8vw; }
+    .personas-head {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 48px; align-items: start;
+      margin-bottom: 56px;
+    }
+    .personas-head h2 {
+      font-size: clamp(30px, 3.5vw, 48px);
+      font-weight: 600; line-height: 1.2;
+    }
+    .personas-head-right {
+      display: flex; flex-direction: column; gap: 20px;
+      padding-top: 8px;
+    }
+    .personas-head-right p {
+      font-size: 15px; font-weight: 300;
+      color: var(--text2); line-height: 1.7;
+    }
+    /* Slide image banner */
+    .personas-banner {
+      width: 100%; aspect-ratio: 16/5;
+      border-radius: 4px; overflow: hidden;
+      margin-bottom: 48px; position: relative;
+      box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    }
+    .personas-banner img {
+      width: 100%; height: 100%; object-fit: cover;
+      object-position: center 20%;
+      filter: brightness(.7);
+    }
+    .personas-banner::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to right,
+        rgba(6,6,14,.7) 0%,
+        transparent 50%,
+        rgba(6,6,14,.4) 100%);
+    }
+    .personas-banner-label {
+      position: absolute; top: 50%; left: 36px;
+      transform: translateY(-50%); z-index: 1;
+    }
+    .personas-banner-label h3 {
+      font-size: clamp(18px, 2vw, 26px);
+      font-weight: 600; line-height: 1.2;
+    }
+    .personas-banner-label p {
+      font-size: 13px; font-weight: 300;
+      color: var(--text2); margin-top: 6px;
+    }
+
+    .persona-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+    .persona-card {
+      background: var(--bg2); padding: 36px 32px;
+      cursor: default; position: relative; overflow: hidden;
+      transition: background .3s;
+    }
+    .persona-card::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: var(--step-color, var(--gold));
+      transform: scaleX(0); transform-origin: left;
+      transition: transform .4s var(--ease);
+    }
+    .persona-card:hover { background: var(--bg3); }
+    .persona-card:hover::before { transform: scaleX(1); }
+    .persona-num {
+      font-size: 40px; font-weight: 700;
+      color: rgba(196,151,63,.1); line-height: 1;
+      margin-bottom: 10px;
+      transition: color .3s;
+    }
+    .persona-card:hover .persona-num { color: rgba(196,151,63,.28); }
+    .persona-role {
+      font-size: 9px; font-weight: 500; letter-spacing: .2em;
+      text-transform: uppercase; color: var(--gold);
+      margin-bottom: 8px;
+    }
+    .persona-name {
+      font-size: 15px; font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .persona-desc {
+      font-size: 13px; font-weight: 300;
+      color: var(--text2); line-height: 1.65;
+    }
+
+    /* ─── ④ PRINCIPLES ────────────────────────────────────── */
+    #principles {
+      background: var(--bg2); padding: 100px 8vw;
+    }
+    .principles-head {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 48px; align-items: start;
+      margin-bottom: 56px;
+    }
+    .principles-head h2 {
+      font-size: clamp(30px, 3.5vw, 48px);
+      font-weight: 600; line-height: 1.2;
+    }
+    /* Slide image for principles */
+    .principles-image {
+      border-radius: 4px; overflow: hidden;
+      aspect-ratio: 16/9;
+      box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    }
+    .principles-image img {
+      width: 100%; height: 100%; object-fit: cover;
+      filter: brightness(.75) saturate(.9);
+      transition: transform .5s var(--ease);
+    }
+    .principles-image:hover img { transform: scale(1.03); }
+
+    .principle-item {
+      display: grid;
+      grid-template-columns: 64px 220px 1fr;
+      align-items: start; gap: 32px;
+      padding: 32px 0;
+      border-bottom: 1px solid var(--text3);
+      transition: background .25s;
+    }
+    .principle-item:first-child { border-top: 1px solid var(--text3); }
+    .principle-num {
+      font-size: 36px; font-weight: 700;
+      color: var(--text3); line-height: 1;
+      transition: color .3s;
+    }
+    .principle-item:hover .principle-num { color: var(--gold); }
+    .principle-title { font-size: 16px; font-weight: 600; padding-top: 4px; }
+    .principle-desc {
+      font-size: 14px; font-weight: 300;
+      color: var(--text2); line-height: 1.7;
+    }
+
+    /* ─── ⑤ JOURNEY OVERVIEW ──────────────────────────────── */
+    #journey-overview { padding: 100px 8vw; overflow: hidden; }
+    .overview-head { margin-bottom: 64px; }
+    .overview-head h2 {
+      font-size: clamp(30px, 3.5vw, 52px);
+      font-weight: 600; line-height: 1.2;
+      margin-bottom: 14px;
+    }
+    .overview-head p {
+      font-size: 15px; font-weight: 300;
+      color: var(--text2); max-width: 580px; line-height: 1.7;
+    }
+
+    /* Overview slide image */
+    .overview-image-wrap {
+      border-radius: 4px; overflow: hidden;
+      aspect-ratio: 16/7; margin-bottom: 64px;
+      position: relative;
+      box-shadow: 0 24px 72px rgba(0,0,0,.6);
+    }
+    .overview-image-wrap img {
+      width: 100%; height: 100%; object-fit: cover;
+      filter: brightness(.65) saturate(.9);
+    }
+    .overview-image-wrap::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to bottom,
+        transparent 40%, rgba(6,6,14,.8) 100%);
+    }
+
+    .journey-timeline { position: relative; padding-bottom: 32px; }
+    .timeline-track {
+      position: absolute; top: 28px; left: 0; right: 0;
+      height: 1px; background: var(--text3);
+    }
+    .timeline-fill {
+      position: absolute; top: 0; left: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--c0), var(--gold));
+      width: 0%; transition: width .8s var(--ease-out);
+    }
+    .timeline-steps {
+      display: grid; grid-template-columns: repeat(8, 1fr);
+      position: relative;
+    }
+    .timeline-step {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 14px;
+      cursor: pointer; padding: 0 6px;
+    }
+    .timeline-node {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: var(--bg2); border: 1px solid var(--text3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 600; color: var(--text2);
+      transition: all .3s var(--spring); position: relative; z-index: 1;
+    }
+    .timeline-step:hover .timeline-node {
+      background: var(--step-color, var(--gold));
+      border-color: var(--step-color, var(--gold));
+      color: white; transform: scale(1.15);
+    }
+    .timeline-step-name {
+      font-size: 11px; font-weight: 500;
+      color: var(--text2); text-align: center;
+      transition: color .25s;
+    }
+    .timeline-step:hover .timeline-step-name { color: var(--text); }
+    .timeline-step-emotion {
+      font-size: 9px; font-weight: 400;
+      color: var(--text3); text-align: center;
+    }
+
+    /* ─── JOURNEY STEPS ───────────────────────────────────── */
+    .journey-step {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 100vh;
+      position: relative; overflow: hidden;
+    }
+    .journey-step:nth-child(even) .step-content { order: 2; }
+    .journey-step:nth-child(even) .step-image    { order: 1; }
+
+    .step-content {
+      padding: 100px 6vw;
+      display: flex; flex-direction: column; justify-content: center;
+      position: relative; z-index: 2;
+    }
+    .step-image {
+      position: relative; overflow: hidden;
+    }
+    .step-image img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      filter: brightness(.55) saturate(.85);
+      transition: transform 8s var(--ease), filter .6s;
+    }
+    .journey-step.visible .step-image img {
+      transform: scale(1.06);
+    }
+    .step-image::after {
+      content: ''; position: absolute; inset: 0;
+      pointer-events: none;
+    }
+    /* left steps: gradient fades left edge */
+    .journey-step:nth-child(odd) .step-image::after {
+      background: linear-gradient(to right,
+        rgba(6,6,14,.6) 0%, transparent 40%);
+    }
+    /* even steps: gradient fades right edge */
+    .journey-step:nth-child(even) .step-image::after {
+      background: linear-gradient(to left,
+        rgba(6,6,14,.6) 0%, transparent 40%);
+    }
+
+    /* alternating bg */
+    .journey-step:nth-child(odd)  .step-content { background: var(--bg); }
+    .journey-step:nth-child(even) .step-content { background: var(--bg2); }
+
+    /* accent bar */
+    .step-accent {
+      position: absolute; top: 0; left: 0;
+      width: 2px; height: 0;
+      background: var(--step-color, var(--gold));
+      transition: height 1.4s var(--ease-out);
+    }
+    .journey-step.visible .step-accent { height: 100%; }
+
+    .step-eyebrow {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 20px;
+    }
+    .step-num-label {
+      font-size: 11px; font-weight: 600; letter-spacing: .15em;
+      color: var(--step-color, var(--gold));
+    }
+    .step-tier {
+      font-size: 9px; font-weight: 500; letter-spacing: .18em;
+      text-transform: uppercase; color: var(--text3);
+      padding: 3px 10px; border: 1px solid var(--text3); border-radius: 2px;
+    }
+    .step-title {
+      font-size: clamp(44px, 5.5vw, 72px);
+      font-weight: 700; line-height: 1;
+      letter-spacing: -.02em; margin-bottom: 28px;
+    }
+    .step-narrative {
+      font-size: 14px; font-weight: 300;
+      color: var(--text2); line-height: 1.85;
+      margin-bottom: 36px;
+    }
+    .step-narrative p + p { margin-top: 16px; }
+    .step-meta { display: flex; flex-direction: column; gap: 28px; }
+    .meta-label {
+      font-size: 9px; font-weight: 500; letter-spacing: .22em;
+      text-transform: uppercase; color: var(--text3); margin-bottom: 10px;
+    }
+    .emotion-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .emotion-tag {
+      font-size: 11px; font-weight: 500; letter-spacing: .04em;
+      padding: 5px 14px; border-radius: 100px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.08);
+      color: var(--text);
+    }
+    .emotion-tag.curiosity    { border-color:#8B5CF6; color:#C4B5FD; }
+    .emotion-tag.anticipation { border-color:var(--gold); color:var(--gold-xl); }
+    .emotion-tag.joy          { border-color:#F97316; color:#FDC89A; }
+    .emotion-tag.interest     { border-color:#06B6D4; color:#67E8F9; }
+    .emotion-tag.awe          { border-color:#4A7CF7; color:#A5B4FC; }
+
+    .channel-list { display: flex; flex-direction: column; gap: 6px; }
+    .channel-list li {
+      font-size: 13px; font-weight: 300; color: var(--text2);
+      display: flex; align-items: center; gap: 10px;
+      padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.04);
+      transition: color .2s;
+    }
+    .channel-list li:hover { color: var(--text); }
+
+    /* Image overlay badge */
+    .step-image-badge {
+      position: absolute; bottom: 24px; right: 24px; z-index: 3;
+      background: rgba(6,6,14,.75); backdrop-filter: blur(8px);
+      border: 1px solid rgba(196,151,63,.2);
+      padding: 8px 16px; border-radius: 2px;
+      font-size: 9px; font-weight: 500; letter-spacing: .18em;
+      text-transform: uppercase; color: var(--gold-l);
+    }
+
+    /* ─── ⑭ LIFECYCLE ─────────────────────────────────────── */
+    #lifecycle { background: var(--bg2); padding: 100px 8vw; }
+    .lifecycle-head { margin-bottom: 56px; }
+    .lifecycle-head h2 {
+      font-size: clamp(30px, 3.5vw, 52px);
+      font-weight: 600; line-height: 1.2; margin-bottom: 14px;
+    }
+    .lifecycle-head p {
+      font-size: 15px; font-weight: 300;
+      color: var(--text2); max-width: 640px; line-height: 1.7;
+    }
+
+    /* Lifecycle slide image */
+    .lifecycle-image {
+      border-radius: 4px; overflow: hidden;
+      aspect-ratio: 16/6; margin-bottom: 48px;
+      position: relative;
+      box-shadow: 0 24px 72px rgba(0,0,0,.6);
+    }
+    .lifecycle-image img {
+      width: 100%; height: 100%; object-fit: cover;
+      filter: brightness(.55) saturate(.9);
+    }
+    .lifecycle-image::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to bottom,
+        transparent 30%, rgba(11,11,24,.9) 100%);
+    }
+
+    .lifecycle-phases {
+      display: grid; grid-template-columns: 1fr 1.4fr 2.2fr 1fr;
+      gap: 2px; margin-bottom: 8px;
+    }
+    .lifecycle-phase {
+      padding: 28px 24px; background: var(--bg3); position: relative;
+    }
+    .lifecycle-phase.active {
+      background: rgba(196,151,63,.06);
+      border: 1px solid rgba(196,151,63,.2);
+    }
+    .phase-label {
+      font-size: 9px; font-weight: 600; letter-spacing: .22em;
+      text-transform: uppercase; color: var(--gold); margin-bottom: 6px;
+    }
+    .phase-num {
+      font-size: 40px; font-weight: 700;
+      color: rgba(196,151,63,.08); line-height: 1;
+      position: absolute; top: 12px; right: 12px;
+    }
+    .phase-steps { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+    .phase-step-item {
+      font-size: 12px; font-weight: 400; color: var(--text2);
+      padding: 5px 10px; background: rgba(255,255,255,.03);
+      border-radius: 2px; border-left: 2px solid transparent;
+      cursor: pointer; transition: all .22s;
+    }
+    .phase-step-item:hover {
+      color: var(--text); border-left-color: var(--gold);
+      background: rgba(196,151,63,.06);
+    }
+    .lifecycle-bar {
+      background: rgba(196,151,63,.05);
+      border: 1px solid rgba(196,151,63,.12);
+      padding: 18px 28px;
+      display: flex; align-items: center;
+      justify-content: space-between; gap: 24px;
+    }
+    .lifecycle-bar-label {
+      font-size: 10px; font-weight: 600; letter-spacing: .18em;
+      text-transform: uppercase; color: var(--gold); white-space: nowrap;
+    }
+    .lifecycle-bar-desc {
+      font-size: 13px; font-weight: 300;
+      color: var(--text2); line-height: 1.6;
+    }
+
+    /* ─── FOOTER ──────────────────────────────────────────── */
+    footer {
+      padding: 60px 8vw; background: var(--bg);
+      border-top: 1px solid var(--text3);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .footer-brand {
+      font-size: 18px; font-weight: 700; letter-spacing: -.01em;
+    }
+    .footer-brand span { color: var(--gold); }
+    .footer-meta { font-size: 12px; font-weight: 300; color: var(--text3); letter-spacing: .06em; }
+
+    /* ─── CURSOR GLOW ─────────────────────────────────────── */
+    #cursor-glow {
+      pointer-events: none; position: fixed;
+      width: 320px; height: 320px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(196,151,63,.05) 0%, transparent 70%);
+      transform: translate(-50%,-50%); z-index: 0;
+    }
+
+    /* ─── RESPONSIVE ──────────────────────────────────────── */
+    @media (max-width: 1100px) {
+      .vision-wrap   { grid-template-columns: 1fr; gap: 40px; }
+      .vision-image  { order: -1; }
+      .personas-head { grid-template-columns: 1fr; gap: 20px; }
+      .principles-head { grid-template-columns: 1fr; gap: 32px; }
+      .principle-item { grid-template-columns: 56px 1fr; }
+      .principle-desc { display: none; }
+      .lifecycle-phases { grid-template-columns: repeat(2,1fr); }
+    }
+    @media (max-width: 860px) {
+      .journey-step { grid-template-columns: 1fr; min-height: auto; }
+      .journey-step:nth-child(even) .step-content { order: 1; }
+      .journey-step:nth-child(even) .step-image    { order: 2; }
+      .step-image { aspect-ratio: 16/7; min-height: unset; }
+      .step-image img { width: 100%; height: 100%; object-fit: cover; }
+      .journey-step:nth-child(odd)  .step-image::after,
+      .journey-step:nth-child(even) .step-image::after {
+        background: linear-gradient(to bottom,
+          transparent 50%, rgba(6,6,14,.7) 100%);
+      }
+      .persona-grid { grid-template-columns: repeat(2,1fr); }
+      .timeline-steps { display: flex; flex-direction: column; gap: 20px; }
+      .timeline-track  { display: none; }
+      #side-nav { display: none; }
+    }
+    @media (max-width: 600px) {
+      #top-nav   { padding: 0 20px; }
+      .nav-links { display: none; }
+      .persona-grid { grid-template-columns: 1fr; }
+      .lifecycle-phases { grid-template-columns: 1fr; }
+      footer { flex-direction: column; gap: 16px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="progress-bar"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- TOP NAV -->
+  <nav id="top-nav">
+    <div class="nav-logo">Pinnacle</div>
+    <div class="nav-links">
+      <a href="#vision">Vision</a>
+      <a href="#personas">Personas</a>
+      <a href="#journey-overview">Journey</a>
+      <a href="#lifecycle">Lifecycle</a>
+    </div>
+    <div class="nav-date">March 2026</div>
+  </nav>
+
+  <!-- SIDE NAV -->
+  <nav id="side-nav">
+    <div class="dot" data-target="hero"><span class="dot-label">Intro</span></div>
+    <div class="dot" data-target="vision"><span class="dot-label">Vision</span></div>
+    <div class="dot" data-target="personas"><span class="dot-label">Personas</span></div>
+    <div class="dot" data-target="principles"><span class="dot-label">Principles</span></div>
+    <div class="dot" data-target="journey-overview"><span class="dot-label">Overview</span></div>
+    <div class="dot" data-target="prepare"><span class="dot-label">Prepare</span></div>
+    <div class="dot" data-target="ascend"><span class="dot-label">Ascend</span></div>
+    <div class="dot" data-target="anchor"><span class="dot-label">Anchor</span></div>
+    <div class="dot" data-target="experience"><span class="dot-label">Experience</span></div>
+    <div class="dot" data-target="celebrate"><span class="dot-label">Celebrate</span></div>
+    <div class="dot" data-target="contemplate"><span class="dot-label">Contemplate</span></div>
+    <div class="dot" data-target="depart"><span class="dot-label">Depart</span></div>
+    <div class="dot" data-target="return-step"><span class="dot-label">Return</span></div>
+    <div class="dot" data-target="lifecycle"><span class="dot-label">Lifecycle</span></div>
+  </nav>
+
+  <!-- ① HERO -->
+  <section id="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-overlay"></div>
+    <div class="hero-orb hero-orb-1"></div>
+    <div class="hero-orb hero-orb-2"></div>
+    <div class="stars" id="stars"></div>
+    <div class="hero-content">
+      <p class="hero-eyebrow">Another World — The Mukaab</p>
+      <h1 class="hero-title">Pinnacle<br><span>Journey</span></h1>
+      <p class="hero-sub">Breakdown</p>
+      <div class="hero-pills">
+        <span class="hero-pill">March 2026</span>
+        <span class="hero-pill">Customer Experience</span>
+        <span class="hero-pill">8 Stages</span>
+        <div class="hero-scroll">
+          <div class="hero-scroll-line"></div>
+          Scroll to explore
+        </div>
+      </div>
+    </div>
+    <div class="hero-ghost">01</div>
+    <div class="hero-slide-strip"></div>
+  </section>
+
+  <!-- ② VISION -->
+  <section id="vision">
+    <p class="section-label reveal">Experience Vision</p>
+    <div class="vision-wrap">
+      <div class="vision-text reveal d1">
+        <div class="vision-num">01.</div>
+        <h2>The <span>Pinnacle</span><br>Society</h2>
+        <p>The Pinnacle Society is a private society club for a new era, where connection, culture, and influence converge.</p>
+        <p>Set at the apex of the Nexus Tower, it brings together a curated collective to dine, gather, and exchange — shaping the ideas that define Another World and beyond.</p>
+        <p>Moments are curated, encounters are intentional, and members shape what unfolds. Here, social ritual meets intellectual energy, and belonging and contribution exist in equal measure.</p>
+      </div>
+      <div class="vision-image reveal-right d2">
+        <img src="https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/ea952256-94cc-4e87-9f51-b52497551f7e" alt="Pinnacle Vision" loading="lazy">
+        <div class="vision-image-label">Pinnacle Society — Vision</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ③ PERSONAS -->
+  <section id="personas">
+    <div class="personas-head">
+      <div class="reveal">
+        <p class="section-label">Visitor Profiles</p>
+        <h2>Personas <em style="font-weight:300;font-style:italic">visiting</em><br>Pinnacle</h2>
+      </div>
+      <div class="personas-head-right reveal d2">
+        <p>Customers arriving at Pinnacle have spent time in the spiral, hub, or broader destination — or arrive as VVIP guests with dedicated access.</p>
+      </div>
+    </div>
+
+    <div class="personas-banner reveal-scale">
+      <img src="https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/2b228483-d671-4fb7-bb1f-0544b1f6b13e" alt="Personas slide" loading="lazy">
+      <div class="personas-banner-label">
+        <h3>Six Distinct Visitor Profiles</h3>
+        <p>Each with a unique relationship to the Pinnacle experience</p>
+      </div>
+    </div>
+
+    <div class="persona-grid">
+      <div class="persona-card reveal d1" style="--step-color:var(--c0)">
+        <div class="persona-num">01</div>
+        <div class="persona-role">The Pinnacle Pioneer</div>
+        <div class="persona-name">The Ambitious Climber</div>
+        <div class="persona-desc">Time-conscious and status-driven. Values seamless access, exclusivity, and environments that reflect ambition and lifestyle.</div>
+      </div>
+      <div class="persona-card reveal d2" style="--step-color:var(--c1)">
+        <div class="persona-num">02</div>
+        <div class="persona-role">The Mukaab Regular</div>
+        <div class="persona-name">The Everyday Resident</div>
+        <div class="persona-desc">Residents who see The Mukaab as part of their daily rhythm — morning coffee to evening wellness, shopping, and dining.</div>
+      </div>
+      <div class="persona-card reveal d3" style="--step-color:var(--c2)">
+        <div class="persona-num">03</div>
+        <div class="persona-role">The Experience Curator</div>
+        <div class="persona-name">The Social Architect</div>
+        <div class="persona-desc">Taste-driven and socially aware. Drawn to elevated moments and environments that offer something worth sharing.</div>
+      </div>
+      <div class="persona-card reveal d4" style="--step-color:var(--c3)">
+        <div class="persona-num">04</div>
+        <div class="persona-role">The Urban Explorer</div>
+        <div class="persona-name">The Discovery Seeker</div>
+        <div class="persona-desc">Discovery-led and curiosity-driven. Responsive to what the destination reveals. Open to being guided into the unexpected.</div>
+      </div>
+      <div class="persona-card reveal d5" style="--step-color:var(--c5)">
+        <div class="persona-num">05</div>
+        <div class="persona-role">The Cultural Citizen</div>
+        <div class="persona-name">The Identity-Driven Visitor</div>
+        <div class="persona-desc">Seeks connection to place, culture, and meaning. Every visit is an act of belonging and identity expression.</div>
+      </div>
+      <div class="persona-card reveal d6" style="--step-color:var(--gold)">
+        <div class="persona-num">06</div>
+        <div class="persona-role">The VVIP Guest</div>
+        <div class="persona-name">The Invited Elite</div>
+        <div class="persona-desc">Arrives at the invitation of the destination. Expects nothing less than the highest tier of access, care, and presence.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ④ PRINCIPLES -->
+  <section id="principles">
+    <div class="principles-head">
+      <div class="reveal">
+        <p class="section-label">CX Framework</p>
+        <h2>CX Pinnacle<br>Experience Principles</h2>
+      </div>
+      <div class="principles-image reveal-right d2">
+        <img src="https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/e9a32c1f-46a1-474c-abe5-a5673b270c1d" alt="Principles slide" loading="lazy">
+      </div>
+    </div>
+    <div>
+      <div class="principle-item reveal">
+        <div class="principle-num">01.</div>
+        <div class="principle-title">Signal Before Surface</div>
+        <div class="principle-desc">Every touchpoint plants the seed of anticipation. Cinematic previews, AI cues, and ambient media do the work of invitation before any explicit prompt.</div>
+      </div>
+      <div class="principle-item reveal d1">
+        <div class="principle-num">02.</div>
+        <div class="principle-title">Effortless Elevation</div>
+        <div class="principle-desc">As altitude increases, friction disappears. The ascent — from wayfinding to lift lobby to arrival — is one continuous choreographed threshold experience.</div>
+      </div>
+      <div class="principle-item reveal d2">
+        <div class="principle-num">03.</div>
+        <div class="principle-title">Presence Over Spectacle</div>
+        <div class="principle-desc">The environment draws visitors inward. Stillness, scale, and immersion work together to suspend ordinary sense of time and place.</div>
+      </div>
+      <div class="principle-item reveal d3">
+        <div class="principle-num">04.</div>
+        <div class="principle-title">Curated Continuity</div>
+        <div class="principle-desc">Each stage flows naturally from the last, building toward an emotional crescendo and easing gracefully into re-entry.</div>
+      </div>
+      <div class="principle-item reveal d4">
+        <div class="principle-num">05.</div>
+        <div class="principle-title">Evolving Return</div>
+        <div class="principle-desc">Every return visit is a different experience. The Pinnacle is not a fixed destination but a living place that deepens its relationship with guests who come back.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑤ JOURNEY OVERVIEW -->
+  <section id="journey-overview">
+    <div class="overview-head">
+      <p class="section-label reveal">Eight Stages</p>
+      <h2 class="reveal d1">Steps of the<br>Pinnacle Journey</h2>
+      <p class="reveal d2">From first discovery to the desire to return — eight choreographed stages designed to carry visitors from anticipation to awe.</p>
+    </div>
+
+    <div class="overview-image-wrap reveal-scale">
+      <img src="https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/8a67b9c2-4b56-4eea-ad60-61426fd6c39d" alt="Journey overview" loading="lazy">
+    </div>
+
+    <div class="journey-timeline reveal d1">
+      <div class="timeline-track">
+        <div class="timeline-fill" id="timeline-fill"></div>
+      </div>
+      <div class="timeline-steps">
+        <div class="timeline-step" onclick="scrollTo('prepare')" style="--step-color:var(--c0)">
+          <div class="timeline-node">00.</div>
+          <div class="timeline-step-name">Prepare</div>
+          <div class="timeline-step-emotion">Curiosity · Anticipation</div>
+        </div>
+        <div class="timeline-step" onclick="scrollTo('ascend')" style="--step-color:var(--c1)">
+          <div class="timeline-node">01.</div>
+          <div class="timeline-step-name">Ascend</div>
+          <div class="timeline-step-emotion">Joy · Anticipation</div>
+        </div>
+        <div class="timeline-step" onclick="scrollTo('anchor')" style="--step-color:var(--c2)">
+          <div class="timeline-node">02.</div>
+          <div class="timeline-step-name">Anchor</div>
+          <div class="timeline-step-emotion">Joy · Interest</div>
+        </div>
+        <div class="timeline-step" onclick="scrollTo('experience')" style="--step-color:var(--c3)">
+          <div class="timeline-node">03.</div>
+          <div class="timeline-step-name">Experience</div>
+          <div class="timeline-step-emotion">Awe · Interest</div>
+        </div>
+        <div class="timeline-step" onclick="scrollTo('celebrate')" style="--step-color:var(--c4)">
+          <div class="timeline-node">04.</div>
+          <div class="timeline-step-name">Celebrate</div>
+          <div class="timeline-step-emotion">Joy · Interest</div>
+        </div>
+        <div class="timeline-step" onclick="scrollTo('contemplate')" style="--step-color:var(--c5)">
+          <div class="timeline-node">05.</div>
+          <div class="timeline-step-name">Contemplate</div>
+          <div class="timeline-step-emotion">Awe · Interest</div>
+        </div>
+        <div class="timeline-step" onclick="scrollTo('depart')" style="--step-color:var(--c6)">
+          <div class="timeline-node">06.</div>
+          <div class="timeline-step-name">Depart</div>
+          <div class="timeline-step-emotion">Joy · Interest</div>
+        </div>
+        <div class="timeline-step" onclick="scrollTo('return-step')" style="--step-color:var(--c7)">
+          <div class="timeline-node">07.</div>
+          <div class="timeline-step-name">Return</div>
+          <div class="timeline-step-emotion">Joy · Anticipation</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑥ PREPARE -->
+  <section class="journey-step" id="prepare" style="--step-color:var(--c0)">
+    <div class="step-content">
+      <div class="step-accent"></div>
+      <div class="step-eyebrow reveal">
+        <span class="step-num-label">00. Prepare</span>
+        <span class="step-tier">Primary (Standard)</span>
+      </div>
+      <h2 class="step-title reveal d1">Prepare</h2>
+      <div class="step-narrative reveal d2">
+        <p>As I move through and discover the destination — online or on-site — I start noticing The Pinnacle. Short, cinematic previews surface across my journey, revealing fragments of what awaits: gravity-defying views, immersive shows, elevated dining moments.</p>
+        <p>AI quickly learns my preferences, and I am guided to book, upgrade, and shape how I want this moment to unfold. It feels effortless, yet I am in control — seeds of anticipation sewn.</p>
+      </div>
+      <div class="step-meta reveal d3">
+        <div>
+          <div class="meta-label">Emotional Intention</div>
+          <div class="emotion-tags">
+            <span class="emotion-tag curiosity">Curiosity</span>
+            <span class="emotion-tag anticipation">Anticipation</span>
+          </div>
+        </div>
+        <div>
+          <div class="meta-label">Channels</div>
+          <ul class="channel-list">
+            <li>📱 App</li>
+            <li>🌐 Website</li>
+            <li>🪧 Digital signage</li>
+            <li>👁️ Preview screens</li>
+            <li>📽️ Holographic projections</li>
+            <li>🧑‍💼 Staff</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="step-image reveal-scale">
+      <img src="https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/c24c8f0e-e9c6-43b4-b365-3820e9fa2041" alt="Prepare" loading="lazy">
+      <div class="step-image-badge">Stage 00 — Prepare</div>
+    </div>
+  </section>
+
+  <!-- ⑦ ASCEND -->
+  <section class="journey-step" id="ascend" style="--step-color:var(--c1)">
+    <div class="step-content">
+      <div class="step-accent"></div>
+      <div class="step-eyebrow reveal">
+        <span class="step-num-label">01. Ascend</span>
+        <span class="step-tier">Primary (Standard)</span>
+      </div>
+      <h2 class="step-title reveal d1">Ascend</h2>
+      <div class="step-narrative reveal d2">
+        <p>As we move through the Hub, subtle signals begin pulling our attention upward. Short previews surface across responsive media and ambient cues shift. On my device, the experience is already syncing to my timing.</p>
+        <p>At the lift lobby, the transition begins. We do not feel like we are simply waiting. We feel like we are being prepared for ascent. Light, sound, and media transform the lift journey into a sensory threshold.</p>
+      </div>
+      <div class="step-meta reveal d3">
+        <div>
+          <div class="meta-label">Emotional Intention</div>
+          <div class="emotion-tags">
+            <span class="emotion-tag joy">Joy</span>
+            <span class="emotion-tag anticipation">Anticipation</span>
+          </div>
+        </div>
+        <div>
+          <div class="meta-label">Channels</div>
+          <ul class="channel-list">
+            <li>✨ Ambient media</li>
+            <li>📱 App</li>
+            <li>➡️ Directional signage</li>
+            <li>🛗 Lift interior media</li>
+            <li>📺 Lift lobby screens</li>
+            <li>🧑‍💼 Staff</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="step-image reveal-scale">
+      <img src="https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/1ab849fa-b86e-4110-832e-f541c9548967" alt="Ascend" loading="lazy">
+      <div class="step-image-badge">Stage 01 — Ascend</div>
+    </div>
+  </section>
+
+  <!-- ⑧ ANCHOR -->
+  <section class="journey-step" id="anchor" style="--step-color:var(--c2)">
+    <div class="step-content">
+      <div class="step-accent"></div>
+      <div class="step-eyebrow reveal">
+        <span class="step-num-label">02. Anchor</span>
+        <span class="step-tier">Primary (Standard)</span>
+      </div>
+      <h2 class="step-title reveal d1">Anchor</h2>
+      <div class="step-narrative reveal d2">
+        <p>The lift doors open and the summit reveals itself. I pause instinctively. The scale, light, horizon, and atmosphere feel vast and unfamiliar — creating a shared sense of arrival.</p>
+        <p>This is the signature Pinnacle reveal, a moment designed to let the experience land before anything else happens. Orientation is intuitive. I immediately understand that this is a place with its own rhythm, scale, and logic.</p>
+      </div>
+      <div class="step-meta reveal d3">
+        <div>
+          <div class="meta-label">Emotional Intention</div>
+          <div class="emotion-tags">
+            <span class="emotion-tag joy">Joy</span>
+            <span class="emotion-tag interest">Interest</span>
+          </div>
+        </div>
+        <div>
+          <div class="meta-label">Channels</div>
+          <ul class="channel-list">
+            <li>✨ Ambient media</li>
+            <li>📱 App</li>
+            <li>🪧 Digital signage</li>
+            <li>📺 Lift lobby screens</li>
+            <li>🧑‍💼 Staff</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="step-image reveal-scale">
+      <img src="https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/35894884-fff0-4e43-979b-aaca5c6669b1" alt="Anchor" loading="lazy">
+      <div class="step-image-badge">Stage 02 — Anchor</div>
+    </div>
+  </section>
+
+  <!-- ⑨ EXPERIENCE -->
+  <section class="journey-step" id="experience" style="--step-color:var(--c3)">
+    <div class="step-content">
+      <div class="step-accent"></div>
+      <div class="step-eyebrow reveal">
+        <span class="step-num-label">03. Experience</span>
+        <span class="step-tier">Primary (Standard)</span>
+      </div>
+      <h2 class="step-title reveal d1">Experience</h2>
+      <div class="step-narrative reveal d2">
+        <p>As we move deeper into the Pinnacle, the environment begins guiding us without obvious signage. Light, sound, and rhythm draw us toward the circular scene. A shift in atmosphere signals that something is about to begin.</p>
+        <p>The spectacle unfolds — not presented in front of us, but all around us. The dome above opens, expands, and comes alive. This is not something we simply watch. It is something we stand inside together.</p>
+      </div>
+      <div class="step-meta reveal d3">
+        <div>
+          <div class="meta-label">Emotional Intention</div>
+          <div class="emotion-tags">
+            <span class="emotion-tag awe">Awe</span>
+            <span class="emotion-tag interest">Interest</span>
+          </div>
+        </div>
+        <div>
+          <div class="meta-label">Channels</div>
+          <ul class="channel-list">
+            <li>✨ Ambient media</li>
+            <li>📱 App</li>
+            <li>🪧 Digital signage</li>
+            <li>🧑‍💼 Staff</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="step-image reveal-scale">
+      <img src="https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/b47b97e7-5c41-402f-aa40-792e6d528c4d" alt="Experience" loading="lazy">
+      <div class="step-image-badge">Stage 03 — Experience</div>
+    </div>
+  </section>
+
+  <!-- ⑩ CELEBRATE -->
+  <section class="journey-step" id="celebrate" style="--step-color:var(--c4)">
+    <div class="step-content">
+      <div class="step-accent"></div>
+      <div class="step-eyebrow reveal">
+        <span class="step-num-label">04. Celebrate</span>
+        <span class="step-tier">Primary (Standard)</span>
+      </div>
+      <h2 class="step-title reveal d1">Celebrate</h2>
+      <div class="step-narrative reveal d2">
+        <p>As the spectacle gives way to its afterglow, my device gently nudges us toward the social and hospitality spaces. The atmosphere shifts: warm, elevated, and alive with conversation, music, and shared energy.</p>
+        <p>Staff and subtle digital cues guide us toward places to sit, moments to pause, and experiences to extend. The experience does not end here — it opens out into a celebratory layer of the summit.</p>
+      </div>
+      <div class="step-meta reveal d3">
+        <div>
+          <div class="meta-label">Emotional Intention</div>
+          <div class="emotion-tags">
+            <span class="emotion-tag joy">Joy</span>
+            <span class="emotion-tag interest">Interest</span>
+          </div>
+        </div>
+        <div>
+          <div class="meta-label">Channels</div>
+          <ul class="channel-list">
+            <li>✨ Ambient media</li>
+            <li>📱 App</li>
+            <li>🪧 Digital signage</li>
+            <li>🧑‍💼 Staff</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="step-image reveal-scale">
+      <img src="https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/171f3b72-9740-411d-b25f-c4db7face14a" alt="Celebrate" loading="lazy">
+      <div class="step-image-badge">Stage 04 — Celebrate</div>
+    </div>
+  </section>
+
+  <!-- ⑪ CONTEMPLATE -->
+  <section class="journey-step" id="contemplate" style="--step-color:var(--c5)">
+    <div class="step-content">
+      <div class="step-accent"></div>
+      <div class="step-eyebrow reveal">
+        <span class="step-num-label">05. Contemplate</span>
+        <span class="step-tier">Primary (Standard)</span>
+      </div>
+      <h2 class="step-title reveal d1">Contemplate</h2>
+      <div class="step-narrative reveal d2">
+        <p>We step onto the Sky Bridge, and everything slows. Another World stretches beneath us — vast and layered. The full scale of the destination becomes apparent from this vantage point.</p>
+        <p>Suspended between worlds, the experience settles and becomes more personal. It is no longer only about what I am seeing, but what I am feeling.</p>
+      </div>
+      <div class="step-meta reveal d3">
+        <div>
+          <div class="meta-label">Emotional Intention</div>
+          <div class="emotion-tags">
+            <span class="emotion-tag awe">Awe</span>
+            <span class="emotion-tag interest">Interest</span>
+          </div>
+        </div>
+        <div>
+          <div class="meta-label">Channels</div>
+          <ul class="channel-list">
+            <li>✨ Ambient media</li>
+            <li>📱 App</li>
+            <li>🪧 Digital signage</li>
+            <li>🧑‍💼 Staff</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="step-image reveal-scale">
+      <img src="https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/533fb354-23e9-4b17-a419-c98234a9689d" alt="Contemplate" loading="lazy">
+      <div class="step-image-badge">Stage 05 — Contemplate</div>
+    </div>
+  </section>
+
+  <!-- ⑫ DEPART -->
+  <section class="journey-step" id="depart" style="--step-color:var(--c6)">
+    <div class="step-content">
+      <div class="step-accent"></div>
+      <div class="step-eyebrow reveal">
+        <span class="step-num-label">06. Depart</span>
+        <span class="step-tier">Primary (Standard)</span>
+      </div>
+      <h2 class="step-title reveal d1">Depart</h2>
+      <div class="step-narrative reveal d2">
+        <p>After taking in the final views, we begin the return. The transition is gentle and measured. As we move back toward the lifts, my connected journey begins surfacing suggestions for what could come next.</p>
+        <p>When the doors open, we are back within the energy of the destination — but something has shifted. The Mukaab now feels more layered, more meaningful, and more alive with possibility.</p>
+      </div>
+      <div class="step-meta reveal d3">
+        <div>
+          <div class="meta-label">Emotional Intention</div>
+          <div class="emotion-tags">
+            <span class="emotion-tag joy">Joy</span>
+            <span class="emotion-tag interest">Interest</span>
+          </div>
+        </div>
+        <div>
+          <div class="meta-label">Channels</div>
+          <ul class="channel-list">
+            <li>✨ Ambient media</li>
+            <li>📱 App</li>
+            <li>➡️ Directional signage</li>
+            <li>🛗 Lift interior media</li>
+            <li>🧑‍💼 Staff</li>
+            <li>🌐 Website</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="step-image reveal-scale">
+      <img src="https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/dd442fc2-9a5c-43c5-8c72-84a30a51ed7a" alt="Depart" loading="lazy">
+      <div class="step-image-badge">Stage 06 — Depart</div>
+    </div>
+  </section>
+
+  <!-- ⑬ RETURN -->
+  <section class="journey-step" id="return-step" style="--step-color:var(--c7)">
+    <div class="step-content">
+      <div class="step-accent"></div>
+      <div class="step-eyebrow reveal">
+        <span class="step-num-label">07. Return</span>
+        <span class="step-tier">Pinnacle Society</span>
+      </div>
+      <h2 class="step-title reveal d1">Return</h2>
+      <div class="step-narrative reveal d2">
+        <p>After my visit, the relationship continues. Through the Pinnacle Society, or returning guest pathways, I am offered deeper layers of access, earlier visibility of what is next, and reasons to come back for something different.</p>
+        <p>The Pinnacle no longer feels like a place I visited once. It feels like a place I can return to — and experience differently every time.</p>
+      </div>
+      <div class="step-meta reveal d3">
+        <div>
+          <div class="meta-label">Emotional Intention</div>
+          <div class="emotion-tags">
+            <span class="emotion-tag joy">Joy</span>
+            <span class="emotion-tag anticipation">Anticipation</span>
+          </div>
+        </div>
+        <div>
+          <div class="meta-label">Channels</div>
+          <ul class="channel-list">
+            <li>📱 App</li>
+            <li>🛗 Dedicated lift access</li>
+            <li>💌 Digital &amp; physical invitations</li>
+            <li>💳 Membership platform</li>
+            <li>🛎️ Staff &amp; concierge</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="step-image reveal-scale">
+      <img src="https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/87676628-84e0-420d-9b74-f88cb723ad06" alt="Return" loading="lazy">
+      <div class="step-image-badge">Stage 07 — Return</div>
+    </div>
+  </section>
+
+  <!-- ⑭ LIFECYCLE -->
+  <section id="lifecycle">
+    <div class="lifecycle-head">
+      <p class="section-label reveal">Visitor Lifecycle</p>
+      <h2 class="reveal d1">Role in Visitor<br>Lifecycle</h2>
+      <p class="reveal d2">Pinnacle serves in the later stages of the visitor lifecycle — its goal is to deliver the emotional apex of Another World and create a lasting desire to return.</p>
+    </div>
+
+    <div class="lifecycle-image reveal-scale">
+      <img src="https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/9d57ffa2-622a-4f0e-8eed-6fb26811a78a" alt="Lifecycle slide" loading="lazy">
+    </div>
+
+    <div class="reveal d1">
+      <div class="lifecycle-phases">
+        <div class="lifecycle-phase">
+          <div class="phase-label">01. Pre-Visit</div>
+          <div class="phase-num">01.</div>
+          <div class="phase-steps">
+            <div class="phase-step-item" onclick="scrollTo('prepare')">Anticipate</div>
+            <div class="phase-step-item" onclick="scrollTo('prepare')">Discover</div>
+            <div class="phase-step-item" onclick="scrollTo('prepare')">Plan</div>
+          </div>
+        </div>
+        <div class="lifecycle-phase">
+          <div class="phase-label">02. Arrive</div>
+          <div class="phase-num">02.</div>
+          <div class="phase-steps">
+            <div class="phase-step-item">Orient</div>
+            <div class="phase-step-item">Engage</div>
+            <div class="phase-step-item">Explore</div>
+          </div>
+        </div>
+        <div class="lifecycle-phase active">
+          <div class="phase-label">03. During — Pinnacle</div>
+          <div class="phase-num">03.</div>
+          <div class="phase-steps">
+            <div class="phase-step-item" onclick="scrollTo('prepare')">Prepare</div>
+            <div class="phase-step-item" onclick="scrollTo('ascend')">Ascend</div>
+            <div class="phase-step-item" onclick="scrollTo('anchor')">Anchor</div>
+            <div class="phase-step-item" onclick="scrollTo('experience')">Experience</div>
+            <div class="phase-step-item" onclick="scrollTo('celebrate')">Celebrate</div>
+            <div class="phase-step-item" onclick="scrollTo('contemplate')">Contemplate</div>
+            <div class="phase-step-item" onclick="scrollTo('depart')">Depart</div>
+          </div>
+        </div>
+        <div class="lifecycle-phase">
+          <div class="phase-label">04. Post-Visit</div>
+          <div class="phase-num">04.</div>
+          <div class="phase-steps">
+            <div class="phase-step-item">Reflect</div>
+            <div class="phase-step-item">Share</div>
+            <div class="phase-step-item" onclick="scrollTo('return-step')">Return</div>
+          </div>
+        </div>
+      </div>
+      <div class="lifecycle-bar">
+        <div class="lifecycle-bar-label">Pinnacle — Apex Moment</div>
+        <div class="lifecycle-bar-desc">The emotional apex of Another World. Every stage of the Pinnacle journey is designed to peak during the spectacle, then sustain through celebration and reflection.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-brand">Pinnacle <span>Journey</span> — Another World</div>
+    <div class="footer-meta">Customer Experience · March 2026 · The Mukaab</div>
+  </footer>
+
+  <script>
+    /* ── STARS ─────────────────────────────────────────────── */
+    const starsEl = document.getElementById('stars');
+    for (let i = 0; i < 70; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;
+        --dur:${2+Math.random()*5}s;--delay:${Math.random()*6}s;
+        --op:${.15+Math.random()*.45};
+        width:${Math.random()>.8?3:2}px;height:${Math.random()>.8?3:2}px`;
+      starsEl.appendChild(s);
+    }
+
+    /* ── SCROLL PROGRESS ───────────────────────────────────── */
+    const bar = document.getElementById('progress-bar');
+    const nav = document.getElementById('top-nav');
+    const dots = [...document.querySelectorAll('#side-nav .dot')];
+    const sections = dots.map(d => document.getElementById(d.dataset.target));
+    let ticking = false;
+
+    function onScroll() {
+      const st = window.scrollY;
+      const dh = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = (st / dh * 100) + '%';
+      nav.classList.toggle('scrolled', st > 60);
+
+      // active dot
+      let active = 0;
+      sections.forEach((s, i) => {
+        if (s && s.getBoundingClientRect().top <= window.innerHeight * .5) active = i;
+      });
+      dots.forEach((d, i) => d.classList.toggle('active', i === active));
+    }
+
+    window.addEventListener('scroll', () => {
+      if (!ticking) { requestAnimationFrame(() => { onScroll(); ticking = false; }); ticking = true; }
+    }, { passive: true });
+    onScroll();
+
+    /* ── REVEAL ON SCROLL ──────────────────────────────────── */
+    const revealEls = document.querySelectorAll('.reveal,.reveal-left,.reveal-right,.reveal-scale');
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.1 });
+    revealEls.forEach(el => io.observe(el));
+
+    /* ── JOURNEY STEP ACCENT + IMAGE PARALLAX ──────────────── */
+    const stepIO = new IntersectionObserver(entries => {
+      entries.forEach(e => e.target.classList.toggle('visible', e.isIntersecting));
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.journey-step').forEach(s => stepIO.observe(s));
+
+    /* ── TIMELINE FILL ─────────────────────────────────────── */
+    const fill = document.getElementById('timeline-fill');
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) fill.style.width = '100%';
+    }, { threshold: .3 }).observe(document.getElementById('journey-overview'));
+
+    /* ── SCROLL TO HELPER ──────────────────────────────────── */
+    function scrollTo(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /* ── CURSOR GLOW ───────────────────────────────────────── */
+    const glow = document.getElementById('cursor-glow');
+    document.addEventListener('mousemove', e => {
+      glow.style.left = e.clientX + 'px';
+      glow.style.top  = e.clientY + 'px';
+    });
+
+    /* ── PERSONA CARD TILT ─────────────────────────────────── */
+    document.querySelectorAll('.persona-card').forEach(card => {
+      card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width  - .5;
+        const y = (e.clientY - r.top)  / r.height - .5;
+        card.style.transform = `perspective(600px) rotateY(${x*6}deg) rotateX(${-y*6}deg) translateZ(4px)`;
+      });
+      card.addEventListener('mouseleave', () => card.style.transform = '');
+    });
+
+    /* ── DOT CLICK ─────────────────────────────────────────── */
+    dots.forEach(dot => {
+      dot.addEventListener('click', () => {
+        const el = document.getElementById(dot.dataset.target);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+  </script>
+</body>
+</html>
