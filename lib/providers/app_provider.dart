@@ -5,6 +5,7 @@ import '../services/call_service.dart';
 import '../services/tts_service.dart';
 
 enum CallType { incoming, outgoing }
+enum CallState { idle, ringing, dialing, active }
 
 class AppProvider extends ChangeNotifier {
   String _language = 'en';
@@ -16,12 +17,21 @@ class AppProvider extends ChangeNotifier {
   String _imageMode = 'circle';
   double _circleSize = 130.0;
 
+  // Default dialer state
+  bool _isDefaultDialer = false;
+
   // Call overlay state
   bool _showCallOverlay = false;
   String? _callerName;
   String _callerNumber = '';
   String? _callerPhotoUri;
   CallType _callType = CallType.incoming;
+  CallState _callState = CallState.idle;
+
+  // In-call controls state
+  bool _isMuted = false;
+  bool _isSpeakerOn = false;
+  bool _isOnHold = false;
 
   String get language => _language;
   bool get serviceEnabled => _serviceEnabled;
@@ -31,11 +41,16 @@ class AppProvider extends ChangeNotifier {
   double get fontSize => _fontSize;
   String get imageMode => _imageMode;
   double get circleSize => _circleSize;
+  bool get isDefaultDialer => _isDefaultDialer;
   bool get showCallOverlay => _showCallOverlay;
   String? get callerName => _callerName;
   String get callerNumber => _callerNumber;
   String? get callerPhotoUri => _callerPhotoUri;
   CallType get callType => _callType;
+  CallState get callState => _callState;
+  bool get isMuted => _isMuted;
+  bool get isSpeakerOn => _isSpeakerOn;
+  bool get isOnHold => _isOnHold;
 
   String t(String key) {
     return translations[_language]?[key] ?? translations['en']?[key] ?? key;
@@ -54,9 +69,13 @@ class AppProvider extends ChangeNotifier {
 
     await TtsService().init();
 
+    // Check default dialer status
+    _isDefaultDialer = await CallService.checkDefaultDialer();
+
     // Set up native call listeners for both directions
     CallService.onIncomingCall = _handleIncomingCall;
     CallService.onOutgoingCall = _handleOutgoingCall;
+    CallService.onCallActive = _handleCallActive;
     CallService.onCallEnded = _handleCallEnded;
     CallService.onWarmup = _handleWarmup;
     await CallService.init();
@@ -69,7 +88,6 @@ class AppProvider extends ChangeNotifier {
   }
 
   void _handleWarmup() {
-    // Warm up TTS engine so it's ready instantly
     TtsService().warmUp();
   }
 
@@ -78,7 +96,11 @@ class AppProvider extends ChangeNotifier {
     _callerName = name;
     _callerPhotoUri = photoUri;
     _callType = CallType.incoming;
+    _callState = CallState.ringing;
     _showCallOverlay = true;
+    _isMuted = false;
+    _isSpeakerOn = false;
+    _isOnHold = false;
     notifyListeners();
 
     TtsService().announceIncomingCall(callerName: name, callerNumber: number);
@@ -89,21 +111,33 @@ class AppProvider extends ChangeNotifier {
     _callerName = name;
     _callerPhotoUri = photoUri;
     _callType = CallType.outgoing;
+    _callState = CallState.dialing;
     _showCallOverlay = true;
+    _isMuted = false;
+    _isSpeakerOn = false;
+    _isOnHold = false;
     notifyListeners();
 
     TtsService().announceOutgoingCall(callerName: name, callerNumber: number);
+  }
 
-    // Auto-dismiss outgoing overlay after 6 seconds (dialing starts quickly)
-    Future.delayed(const Duration(seconds: 6), () {
-      if (_showCallOverlay && _callType == CallType.outgoing) {
-        dismissCallOverlay();
-      }
-    });
+  void _handleCallActive(String? number) {
+    _callState = CallState.active;
+    TtsService().stop(); // Stop TTS when call is answered
+    notifyListeners();
   }
 
   void _handleCallEnded() {
-    dismissCallOverlay();
+    _callState = CallState.idle;
+    _showCallOverlay = false;
+    _callerName = null;
+    _callerNumber = '';
+    _callerPhotoUri = null;
+    _isMuted = false;
+    _isSpeakerOn = false;
+    _isOnHold = false;
+    TtsService().stop();
+    notifyListeners();
   }
 
   void dismissCallOverlay() {
@@ -111,7 +145,66 @@ class AppProvider extends ChangeNotifier {
     _callerName = null;
     _callerNumber = '';
     _callerPhotoUri = null;
+    _callState = CallState.idle;
+    _isMuted = false;
+    _isSpeakerOn = false;
+    _isOnHold = false;
     TtsService().stop();
+    notifyListeners();
+  }
+
+  // ── Call controls (InCallService) ──────────────────────────────────
+
+  Future<void> answerCall() async {
+    await CallService.answerCall();
+    _callState = CallState.active;
+    TtsService().stop();
+    notifyListeners();
+  }
+
+  Future<void> rejectCall() async {
+    await CallService.rejectCall();
+    dismissCallOverlay();
+  }
+
+  Future<void> endCall() async {
+    await CallService.endCall();
+    // Will be cleaned up by onCallEnded event
+  }
+
+  Future<void> toggleMute() async {
+    await CallService.toggleMute();
+    _isMuted = !_isMuted;
+    notifyListeners();
+  }
+
+  Future<void> toggleSpeaker() async {
+    await CallService.toggleSpeaker();
+    _isSpeakerOn = !_isSpeakerOn;
+    notifyListeners();
+  }
+
+  Future<void> toggleHold() async {
+    await CallService.holdCall();
+    _isOnHold = !_isOnHold;
+    notifyListeners();
+  }
+
+  Future<void> sendDtmf(String digit) async {
+    await CallService.sendDtmf(digit);
+  }
+
+  // ── Default Dialer ────────────────────────────────────────────────
+
+  Future<bool> requestDefaultDialer() async {
+    final result = await CallService.requestDefaultDialer();
+    _isDefaultDialer = result;
+    notifyListeners();
+    return result;
+  }
+
+  Future<void> refreshDefaultDialerStatus() async {
+    _isDefaultDialer = await CallService.checkDefaultDialer();
     notifyListeners();
   }
 
